@@ -16,4 +16,39 @@ export type Parameters = Record<string, InputValue>
 export type Role = 'operator' | 'reviewer' | 'reader'
 export type Snapshot = { id: string; at: string; scenario: string; parameters: Parameters; inputs: string[]; result: Result }
 export type Handoff = { runId: string; at: string; note: string }
-export type State = { items: Item[]; runs: Snapshot[]; handoffs: Handoff[]; role: Role }
+
+export type Direction = '推' | '拉'
+export type FitQuality = 'exact' | 'tolerance'
+export type BeatReading = { direction: Direction; quality: FitQuality }
+export type ScoreBeat = { id: string; label: string; phrase: string; readings: BeatReading[] }
+export type PlayedBeat = { beatId: string; direction: Direction; quality: FitQuality; at: string }
+export type LegatoProgress = {
+  score: ScoreBeat[]
+  initialTravel: Record<Direction, number>
+  previousDirection: Direction
+  played: PlayedBeat[]
+  attempt?: { beatId: string; at: string; error: string }
+}
+
+export type PlannedBeat = {
+  beatId: string
+  label: string
+  phrase: string
+  index: number
+  direction?: Direction
+  quality?: FitQuality
+  status: 'played' | 'planned' | 'stuck' | 'blocked'
+  travelBefore: Record<Direction, number>
+  travelAfter: Record<Direction, number>
+  reason?: string
+}
+export type StuckPoint = { index: number; beatId: string; label: string; phrase: string; reason: string; travel: Record<Direction, number> }
+export type LegatoPlan = {
+  beats: PlannedBeat[]
+  travel: Record<Direction, number>
+  playedTravel: Record<Direction, number>
+  resumeIndex: number
+  stuck?: StuckPoint
+}
+
+export type State = { items: Item[]; runs: Snapshot[]; handoffs: Handoff[]; role: Role; legato: LegatoProgress }

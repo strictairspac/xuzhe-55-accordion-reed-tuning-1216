@@ -2,8 +2,10 @@
 import { computed, ref } from 'vue'
 import { meta } from '../core/workspace'
 import { controls, scenarios } from '../domain/controls'
+import { planLegato } from '../domain/legato'
 import { useWorkspace, workspace } from '../store'
 import FieldInput from '../components/FieldInput.vue'
+import LegatoPanel from '../components/LegatoPanel.vue'
 import ResultPanel from '../components/ResultPanel.vue'
 import ScenarioPicker from '../components/ScenarioPicker.vue'
 import SectionHead from '../components/SectionHead.vue'
@@ -14,6 +16,13 @@ const values = ref({ ...scenarios[0].values })
 const excluded = ref<string[]>([])
 const error = ref('')
 const run = computed(() => app.state.runs[0])
+const legato = computed(() => planLegato(app.state.legato))
+const legatoHint = computed(() => {
+  const total = legato.value.beats.length
+  const resume = Math.min(app.state.legato.played.length + 1, total)
+  const stuck = legato.value.stuck
+  return stuck ? `连奏续奏点：第 ${resume} 拍，卡在第 ${stuck.index + 1} 拍${stuck.label}。` : `连奏续奏点：第 ${resume} 拍。`
+})
 function choose(index: number) {
   scenarioIndex.value = index
   values.value = { ...scenarios[index].values }
@@ -30,7 +39,7 @@ function submit() {
 
 <template>
   <main>
-    <SectionHead :title="meta.modules[2]" hint="选择方案与输入记录，生成可以复核的结果。" />
+    <SectionHead :title="meta.modules[2]" hint="选择方案与输入记录，生成可以复核的结果；连奏谱按谱序续算推拉行程。" />
     <div class="work-grid">
       <form class="panel" novalidate @submit.prevent="submit">
         <h2>演算方案</h2><ScenarioPicker :active="scenarioIndex" @choose="choose" />
@@ -45,9 +54,13 @@ function submit() {
           <RouterLink v-if="run" class="app-link" to="/handoff">转到{{ meta.modules[3] }}</RouterLink>
         </div>
         <p v-if="error" class="feedback" role="alert">{{ error }}</p>
+        <p class="legato-hint">{{ legatoHint }}</p>
       </form>
-      <ResultPanel v-if="run" :result="run.result" />
-      <section v-else class="panel"><h2>等待演算</h2><p>{{ meta.method }}</p></section>
+      <div class="result-stack">
+        <ResultPanel v-if="run" :result="run.result" />
+        <section v-else class="panel"><h2>等待演算</h2><p>{{ meta.method }}</p></section>
+      </div>
     </div>
+    <LegatoPanel />
   </main>
 </template>
